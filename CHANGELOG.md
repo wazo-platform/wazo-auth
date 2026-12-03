@@ -8,6 +8,9 @@
   `POST /0.1/users/{user_uuid}/external/google` when no `scope` is given,
   requests `https://www.googleapis.com/auth/contacts.readonly` instead of
   `https://www.googleapis.com/auth/contacts`
+* New endpoint `GET /0.1/metrics`: Prometheus metrics, without authentication.
+  It is served by the `metrics` HTTP plugin, disabled by default; enable it with
+  `enabled_http_plugins: {metrics: true}`.
 
 ## 26.10
 
