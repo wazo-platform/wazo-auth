@@ -574,9 +574,7 @@ class TestTokenServiceDeleteRefreshToken(BaseServiceTestCase):
         self.service = services.TokenService(
             config, self.dao, self.bus_publisher, self.user_service
         )
-        self.tenant_dao.list_visible_tenants.return_value = [
-            Mock(uuid=self.TENANT_UUID),
-        ]
+        self.tenant_dao.list_visible_tenant_uuids.return_value = [self.TENANT_UUID]
         self.refresh_token = {
             'uuid': self.REFRESH_TOKEN_UUID,
             'client_id': self.CLIENT_ID,

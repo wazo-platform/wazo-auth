@@ -1,4 +1,4 @@
-# Copyright 2019-2024 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2019-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from wazo_bus.resources.auth.events import SessionDeletedEvent
@@ -27,8 +27,7 @@ class SessionService(BaseService):
         return self._dao.session.list_(**kwargs)
 
     def delete(self, scoping_tenant_uuid, session_uuid):
-        visible_tenants = self._dao.tenant.list_visible_tenants(scoping_tenant_uuid)
-        tenant_uuids = [tenant.uuid for tenant in visible_tenants]
+        tenant_uuids = self._dao.tenant.list_visible_tenant_uuids(scoping_tenant_uuid)
         session, token = self._dao.session.delete(session_uuid, tenant_uuids)
         if not token:
             return

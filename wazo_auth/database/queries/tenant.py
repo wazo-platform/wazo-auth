@@ -183,10 +183,10 @@ class TenantDAO(filters.FilterMixin, PaginatorMixin, BaseDAO):
         uuid_chain = [row[0] for row in result]
         return child_uuid in uuid_chain and parent_uuid in uuid_chain
 
-    def list_visible_tenants(self, scoping_tenant_uuid=None):
+    def list_visible_tenant_uuids(self, scoping_tenant_uuid=None):
         top_tenant_uuid = self.find_top_tenant()
         query = self._tenant_query(top_tenant_uuid, scoping_tenant_uuid)
-        return query.all()
+        return [row.uuid for row in query.with_entities(Tenant.uuid)]
 
     def get_missing_auth_methods(self, available_methods: list[str]) -> list[dict]:
         _filter = ~Tenant.default_authentication_method.in_(available_methods)

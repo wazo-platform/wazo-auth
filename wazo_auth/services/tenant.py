@@ -75,8 +75,7 @@ class TenantService(BaseService):
         )
 
     def list_sub_tenants(self, tenant_uuid):
-        visible_tenants = self._dao.tenant.list_visible_tenants(tenant_uuid)
-        return [tenant.uuid for tenant in visible_tenants]
+        return self._dao.tenant.list_visible_tenant_uuids(tenant_uuid)
 
     def new(self, **kwargs):
         try:

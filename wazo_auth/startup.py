@@ -17,8 +17,7 @@ def update_policy_on_startup(
 ):
     with db_session():
         top_tenant_uuid = dao.tenant.find_top_tenant()
-        visible_tenants = dao.tenant.list_visible_tenants(top_tenant_uuid)
-        tenant_uuids = [tenant.uuid for tenant in visible_tenants]
+        tenant_uuids = dao.tenant.list_visible_tenant_uuids(top_tenant_uuid)
 
     default_policy_service.update_policies(top_tenant_uuid)
     all_users_service.update_policies(tenant_uuids)
