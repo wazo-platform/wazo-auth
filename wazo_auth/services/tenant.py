@@ -56,6 +56,9 @@ class TenantService(BaseService):
 
         return self._get(tenant_uuid)
 
+    def get_default_authentication_method(self, tenant_uuid):
+        return self._dao.tenant.get_default_authentication_method(tenant_uuid)
+
     def get_by_uuid_or_slug(self, scoping_tenant_uuid, id_):
         visible_tenants = self._dao.tenant.list_visible_tenants(scoping_tenant_uuid)
         for tenant in visible_tenants:

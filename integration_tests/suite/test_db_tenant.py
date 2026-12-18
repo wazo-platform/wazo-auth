@@ -1,4 +1,4 @@
-# Copyright 2018-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2018-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from unittest.mock import ANY
@@ -437,6 +437,18 @@ class TestTenantDAO(base.DAOTestCase):
 
         result = self._tenant_dao._tenant_query(top_tenant_uuid, TENANT_UUID_2)
         assert_that(result[0], has_properties(name='2-updated'))
+
+    @fixtures.db.tenant(uuid=TENANT_UUID_1, default_authentication_method='saml')
+    def test_get_default_authentication_method(self, *_):
+        result = self._tenant_dao.get_default_authentication_method(TENANT_UUID_1)
+        assert_that(result, equal_to('saml'))
+
+        assert_that(
+            calling(self._tenant_dao.get_default_authentication_method).with_args(
+                TENANT_UUID_2
+            ),
+            raises(exceptions.UnknownTenantException),
+        )
 
     @fixtures.db.tenant(name='1', uuid=TENANT_UUID_1, domain_names=VALID_DOMAIN_NAMES_1)
     def test_update_tenant_domain_names(self, *_):

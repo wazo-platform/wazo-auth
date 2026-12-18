@@ -42,8 +42,10 @@ class UserService(BaseService):
             return True
 
         if user['authentication_method'] == 'default':
-            tenant = self._tenant_service.get(user['tenant_uuid'], user['tenant_uuid'])
-            if tenant['default_authentication_method'] in EXTERNAL_AUTH_METHODS:
+            tenant_method = self._tenant_service.get_default_authentication_method(
+                user['tenant_uuid']
+            )
+            if tenant_method in EXTERNAL_AUTH_METHODS:
                 return True
         return False
 

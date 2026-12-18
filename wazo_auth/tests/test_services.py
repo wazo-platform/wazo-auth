@@ -344,7 +344,7 @@ class TestUserService(BaseServiceTestCase):
                 'authentication_method': 'default',
             }
         ]
-        self.tenant_service.get.return_value = {'default_authentication_method': 'ldap'}
+        self.tenant_service.get_default_authentication_method.return_value = 'ldap'
         with patch.object(self.service, 'verify_password', return_value=True):
             assert_that(
                 calling(self.service.change_password).with_args(
@@ -361,9 +361,7 @@ class TestUserService(BaseServiceTestCase):
                 'authentication_method': 'default',
             }
         ]
-        self.tenant_service.get.return_value = {
-            'default_authentication_method': 'native'
-        }
+        self.tenant_service.get_default_authentication_method.return_value = 'native'
         with patch.object(self.service, 'verify_password', return_value=True):
             self.service.change_password(s.uuid, s.tenant_uuid, s.old, s.new)
         self.user_dao.change_password.assert_called_once_with(s.uuid, s.salt, s.hash_)

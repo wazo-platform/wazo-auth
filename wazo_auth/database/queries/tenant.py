@@ -122,6 +122,16 @@ class TenantDAO(filters.FilterMixin, PaginatorMixin, BaseDAO):
         # NOTE: A lot of resources have been delete by cascade
         self.session.expire_all()
 
+    def get_default_authentication_method(self, tenant_uuid):
+        method = (
+            self.session.query(Tenant.default_authentication_method)
+            .filter(Tenant.uuid == str(tenant_uuid))
+            .scalar()
+        )
+        if method is None:
+            raise exceptions.UnknownTenantException(tenant_uuid)
+        return method
+
     def get_address_id(self, tenant_uuid):
         return (
             self.session.query(Address.id_)
