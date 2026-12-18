@@ -1,7 +1,7 @@
 # Copyright 2017-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from sqlalchemy import and_, exc, text
+from sqlalchemy import and_, exc, or_, text
 from sqlalchemy.orm import joinedload
 
 from wazo_auth.plugins.http.tenants import schemas
@@ -121,6 +121,14 @@ class TenantDAO(filters.FilterMixin, PaginatorMixin, BaseDAO):
         self.session.flush()
         # NOTE: A lot of resources have been delete by cascade
         self.session.expire_all()
+
+    def find_uuid_by_uuid_or_slug(self, id_):
+        tenant = (
+            self.session.query(Tenant.uuid)
+            .filter(or_(Tenant.uuid == str(id_), Tenant.slug == str(id_)))
+            .first()
+        )
+        return tenant.uuid if tenant else None
 
     def get_default_authentication_method(self, tenant_uuid):
         method = (

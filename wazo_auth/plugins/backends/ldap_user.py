@@ -1,4 +1,4 @@
-# Copyright 2015-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2015-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import logging
@@ -153,7 +153,7 @@ class LDAPUser(MetadataByPurposeMixin, BaseAuthenticationBackend):
         return self._ldap_service.get(tenant_uuid)
 
     def _get_tenant(self, tenant_id):
-        return self._tenant_service.get_by_uuid_or_slug(None, tenant_id)
+        return self._tenant_service.get_by_uuid_or_slug(tenant_id)
 
     def _get_user_by_ldap_attribute(self, user_email, tenant_uuid):
         for user in self._user_service.list_users(tenant_uuid=tenant_uuid):

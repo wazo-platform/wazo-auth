@@ -252,10 +252,10 @@ class UserService(BaseService):
         return hash_ == self._encrypter.compute_password_hash(password, salt)
 
     def assert_user_in_subtenant(self, scoping_tenant_uuid, user_uuid):
-        visible_tenants = self._dao.tenant.list_visible_tenants(scoping_tenant_uuid)
-        tenant_uuids = [tenant.uuid for tenant in visible_tenants]
-        user_exists = self._dao.user.exists(user_uuid, tenant_uuids=tenant_uuids)
-        if not user_exists:
+        user = self._dao.user.get(user_uuid)
+        if not user or not self._dao.tenant.is_subtenant(
+            user.tenant_uuid, str(scoping_tenant_uuid)
+        ):
             raise exceptions.UnknownUserException(user_uuid)
 
 

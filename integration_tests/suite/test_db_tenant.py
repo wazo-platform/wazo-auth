@@ -438,6 +438,17 @@ class TestTenantDAO(base.DAOTestCase):
         result = self._tenant_dao._tenant_query(top_tenant_uuid, TENANT_UUID_2)
         assert_that(result[0], has_properties(name='2-updated'))
 
+    @fixtures.db.tenant(uuid=TENANT_UUID_1, slug='one')
+    def test_find_uuid_by_uuid_or_slug(self, *_):
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug(TENANT_UUID_1)
+        assert_that(result, equal_to(TENANT_UUID_1))
+
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug('one')
+        assert_that(result, equal_to(TENANT_UUID_1))
+
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug('unknown')
+        assert_that(result, equal_to(None))
+
     @fixtures.db.tenant(uuid=TENANT_UUID_1, default_authentication_method='saml')
     def test_get_default_authentication_method(self, *_):
         result = self._tenant_dao.get_default_authentication_method(TENANT_UUID_1)
