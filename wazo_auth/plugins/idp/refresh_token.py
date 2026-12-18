@@ -50,10 +50,10 @@ class RefreshTokenIDP(BaseIDP):
 
     def _get_user_auth_method(self, login):
         user = self._user_service.get_user_by_login(login)
-        # TODO: can we push default auth method resolution to the db/dao layer?
         if user.authentication_method == 'default':
-            tenant = self._tenant_service.get(None, user.tenant_uuid)
-            authorized_method = tenant['default_authentication_method']
+            authorized_method = self._tenant_service.get_default_authentication_method(
+                user.tenant_uuid
+            )
         else:
             authorized_method = user.authentication_method
         return authorized_method

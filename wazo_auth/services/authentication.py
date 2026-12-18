@@ -1,4 +1,4 @@
-# Copyright 2019-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2019-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from __future__ import annotations
@@ -123,5 +123,4 @@ class AuthenticationService:
         user = self._dao.user.get_user_by_login(login)
         if user.authentication_method != 'default':
             return user.authentication_method
-        tenant = self._tenant_service.get(None, user.tenant_uuid)
-        return tenant['default_authentication_method']
+        return self._tenant_service.get_default_authentication_method(user.tenant_uuid)

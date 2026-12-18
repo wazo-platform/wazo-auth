@@ -36,9 +36,7 @@ class TenantService(BaseService):
         )
 
     def delete(self, scoping_tenant_uuid, tenant_uuid):
-        visible_tenants = self.list_sub_tenants(scoping_tenant_uuid)
-        if str(tenant_uuid) not in visible_tenants:
-            raise exceptions.UnknownTenantException(tenant_uuid)
+        self._assert_visible(scoping_tenant_uuid, tenant_uuid)
 
         result = self._dao.tenant.delete(tenant_uuid)
 
@@ -50,19 +48,18 @@ class TenantService(BaseService):
         return self.top_tenant_uuid
 
     def get(self, scoping_tenant_uuid, tenant_uuid):
-        visible_tenants = self.list_sub_tenants(scoping_tenant_uuid)
-        if str(tenant_uuid) not in visible_tenants:
-            raise exceptions.UnknownTenantException(tenant_uuid)
+        self._assert_visible(scoping_tenant_uuid, tenant_uuid)
 
         return self._get(tenant_uuid)
 
-    def get_by_uuid_or_slug(self, scoping_tenant_uuid, id_):
-        visible_tenants = self._dao.tenant.list_visible_tenants(scoping_tenant_uuid)
-        for tenant in visible_tenants:
-            if tenant.uuid == id_ or tenant.slug == id_:
-                return self._get(tenant.uuid)
+    def get_default_authentication_method(self, tenant_uuid):
+        return self._dao.tenant.get_default_authentication_method(tenant_uuid)
 
-        raise exceptions.UnknownTenantException(id_)
+    def get_by_uuid_or_slug(self, id_):
+        tenant_uuid = self._dao.tenant.find_uuid_by_uuid_or_slug(id_)
+        if not tenant_uuid:
+            raise exceptions.UnknownTenantException(id_)
+        return self._get(tenant_uuid)
 
     def _get(self, tenant_uuid):
         tenants = self._dao.tenant.list_(
@@ -78,8 +75,7 @@ class TenantService(BaseService):
         )
 
     def list_sub_tenants(self, tenant_uuid):
-        visible_tenants = self._dao.tenant.list_visible_tenants(tenant_uuid)
-        return [tenant.uuid for tenant in visible_tenants]
+        return self._dao.tenant.list_visible_tenant_uuids(tenant_uuid)
 
     def new(self, **kwargs):
         try:
@@ -141,10 +137,12 @@ class TenantService(BaseService):
         )
         return result
 
-    def update(self, scoping_tenant_uuid, tenant_uuid, **kwargs):
-        visible_tenants = self.list_sub_tenants(scoping_tenant_uuid)
-        if str(tenant_uuid) not in visible_tenants:
+    def _assert_visible(self, scoping_tenant_uuid, tenant_uuid):
+        if not self.is_subtenant(str(tenant_uuid), str(scoping_tenant_uuid)):
             raise exceptions.UnknownTenantException(tenant_uuid)
+
+    def update(self, scoping_tenant_uuid, tenant_uuid, **kwargs):
+        self._assert_visible(scoping_tenant_uuid, tenant_uuid)
 
         address_id = self._dao.tenant.get_address_id(tenant_uuid)
         if not address_id:

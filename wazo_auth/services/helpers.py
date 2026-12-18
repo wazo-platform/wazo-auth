@@ -1,4 +1,4 @@
-# Copyright 2018-2024 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2018-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import logging
@@ -18,8 +18,7 @@ class BaseService:
         if not recurse:
             return [scoping_tenant_uuid]
 
-        visible_tenants = self._dao.tenant.list_visible_tenants(scoping_tenant_uuid)
-        return [tenant.uuid for tenant in visible_tenants]
+        return self._dao.tenant.list_visible_tenant_uuids(scoping_tenant_uuid)
 
     @property
     def top_tenant_uuid(self):

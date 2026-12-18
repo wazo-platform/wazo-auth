@@ -1,4 +1,4 @@
-# Copyright 2019-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2019-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from collections import OrderedDict
@@ -132,6 +132,16 @@ class TestAuthenticationService(TestCase):
         self.user_service.get_user_by_login.return_value.authentication_method = (
             'native'
         )
+        result = self.service.verify_auth(args)
+
+        assert_that(result, contains_exactly(self.wazo_user_backend, s.login))
+
+    def test_verify_auth_with_login_password_tenant_default_method(self):
+        self.set_authorized_authentication_method(s.login, 'default')
+        self.tenant_service.get_default_authentication_method.return_value = 'native'
+        args = {'login': s.login, 'password': s.password}
+
+        self.wazo_user_backend.verify_password.return_value = True
         result = self.service.verify_auth(args)
 
         assert_that(result, contains_exactly(self.wazo_user_backend, s.login))

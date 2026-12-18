@@ -1,7 +1,7 @@
 # Copyright 2017-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from sqlalchemy import and_, exc, text
+from sqlalchemy import and_, exc, or_, text
 from sqlalchemy.orm import joinedload
 
 from wazo_auth.plugins.http.tenants import schemas
@@ -122,6 +122,24 @@ class TenantDAO(filters.FilterMixin, PaginatorMixin, BaseDAO):
         # NOTE: A lot of resources have been delete by cascade
         self.session.expire_all()
 
+    def find_uuid_by_uuid_or_slug(self, id_):
+        tenant = (
+            self.session.query(Tenant.uuid)
+            .filter(or_(Tenant.uuid == str(id_), Tenant.slug == str(id_)))
+            .first()
+        )
+        return tenant.uuid if tenant else None
+
+    def get_default_authentication_method(self, tenant_uuid):
+        method = (
+            self.session.query(Tenant.default_authentication_method)
+            .filter(Tenant.uuid == str(tenant_uuid))
+            .scalar()
+        )
+        if method is None:
+            raise exceptions.UnknownTenantException(tenant_uuid)
+        return method
+
     def get_address_id(self, tenant_uuid):
         return (
             self.session.query(Address.id_)
@@ -165,10 +183,10 @@ class TenantDAO(filters.FilterMixin, PaginatorMixin, BaseDAO):
         uuid_chain = [row[0] for row in result]
         return child_uuid in uuid_chain and parent_uuid in uuid_chain
 
-    def list_visible_tenants(self, scoping_tenant_uuid=None):
+    def list_visible_tenant_uuids(self, scoping_tenant_uuid=None):
         top_tenant_uuid = self.find_top_tenant()
         query = self._tenant_query(top_tenant_uuid, scoping_tenant_uuid)
-        return query.all()
+        return [row.uuid for row in query.with_entities(Tenant.uuid)]
 
     def get_missing_auth_methods(self, available_methods: list[str]) -> list[dict]:
         _filter = ~Tenant.default_authentication_method.in_(available_methods)

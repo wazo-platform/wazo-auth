@@ -344,7 +344,7 @@ class TestUserService(BaseServiceTestCase):
                 'authentication_method': 'default',
             }
         ]
-        self.tenant_service.get.return_value = {'default_authentication_method': 'ldap'}
+        self.tenant_service.get_default_authentication_method.return_value = 'ldap'
         with patch.object(self.service, 'verify_password', return_value=True):
             assert_that(
                 calling(self.service.change_password).with_args(
@@ -361,9 +361,7 @@ class TestUserService(BaseServiceTestCase):
                 'authentication_method': 'default',
             }
         ]
-        self.tenant_service.get.return_value = {
-            'default_authentication_method': 'native'
-        }
+        self.tenant_service.get_default_authentication_method.return_value = 'native'
         with patch.object(self.service, 'verify_password', return_value=True):
             self.service.change_password(s.uuid, s.tenant_uuid, s.old, s.new)
         self.user_dao.change_password.assert_called_once_with(s.uuid, s.salt, s.hash_)
@@ -474,6 +472,38 @@ class TestUserService(BaseServiceTestCase):
         self.user_dao.create.assert_called_once_with(**expected_db_params)
         assert_that(result, equal_to(self.user_dao.create.return_value))
 
+    def test_assert_user_in_subtenant_visible(self):
+        self.user_dao.get.return_value = Mock(tenant_uuid=s.user_tenant_uuid)
+        self.tenant_dao.is_subtenant.return_value = True
+
+        self.service.assert_user_in_subtenant(s.scoping_tenant_uuid, s.user_uuid)
+
+        self.tenant_dao.is_subtenant.assert_called_once_with(
+            s.user_tenant_uuid, str(s.scoping_tenant_uuid)
+        )
+
+    def test_assert_user_in_subtenant_outside_scope(self):
+        self.user_dao.get.return_value = Mock(tenant_uuid=s.user_tenant_uuid)
+        self.tenant_dao.is_subtenant.return_value = False
+
+        assert_that(
+            calling(self.service.assert_user_in_subtenant).with_args(
+                s.scoping_tenant_uuid, s.user_uuid
+            ),
+            raises(exceptions.UnknownUserException),
+        )
+
+    def test_assert_user_in_subtenant_unknown_user(self):
+        self.user_dao.get.return_value = None
+
+        assert_that(
+            calling(self.service.assert_user_in_subtenant).with_args(
+                s.scoping_tenant_uuid, s.user_uuid
+            ),
+            raises(exceptions.UnknownUserException),
+        )
+        self.tenant_dao.is_subtenant.assert_not_called()
+
 
 class TestTenantService(BaseServiceTestCase):
     def setUp(self):
@@ -487,17 +517,41 @@ class TestTenantService(BaseServiceTestCase):
         self.service._get = Mock()
 
     def test_get_by_uuid_or_slug(self):
-        self.tenant_dao.list_visible_tenants.return_value = [
-            Mock(uuid='1234-uuid', slug='slug1'),
-            Mock(uuid='2345-uuid', slug='slug2'),
-        ]
-        result = self.service.get_by_uuid_or_slug(None, '1234-uuid')
-        self.service._get.assert_called_with('1234-uuid')
-        assert_that(result, equal_to(self.service._get.return_value))
+        self.tenant_dao.find_uuid_by_uuid_or_slug.return_value = '2345-uuid'
 
-        result = self.service.get_by_uuid_or_slug(None, 'slug2')
+        result = self.service.get_by_uuid_or_slug('slug2')
+
+        self.tenant_dao.find_uuid_by_uuid_or_slug.assert_called_once_with('slug2')
         self.service._get.assert_called_with('2345-uuid')
         assert_that(result, equal_to(self.service._get.return_value))
+
+    def test_get_by_uuid_or_slug_unknown(self):
+        self.tenant_dao.find_uuid_by_uuid_or_slug.return_value = None
+
+        assert_that(
+            calling(self.service.get_by_uuid_or_slug).with_args('unknown'),
+            raises(exceptions.UnknownTenantException),
+        )
+
+    def test_get_visible_tenant(self):
+        self.tenant_dao.is_subtenant.return_value = True
+
+        result = self.service.get(s.scoping_tenant_uuid, s.tenant_uuid)
+
+        self.tenant_dao.is_subtenant.assert_called_once_with(
+            str(s.tenant_uuid), str(s.scoping_tenant_uuid)
+        )
+        self.service._get.assert_called_once_with(s.tenant_uuid)
+        assert_that(result, equal_to(self.service._get.return_value))
+
+    def test_get_tenant_outside_scope(self):
+        self.tenant_dao.is_subtenant.return_value = False
+
+        assert_that(
+            calling(self.service.get).with_args(s.scoping_tenant_uuid, s.tenant_uuid),
+            raises(exceptions.UnknownTenantException),
+        )
+        self.service._get.assert_not_called()
 
 
 class TestTokenServiceDeleteRefreshToken(BaseServiceTestCase):
@@ -520,9 +574,7 @@ class TestTokenServiceDeleteRefreshToken(BaseServiceTestCase):
         self.service = services.TokenService(
             config, self.dao, self.bus_publisher, self.user_service
         )
-        self.tenant_dao.list_visible_tenants.return_value = [
-            Mock(uuid=self.TENANT_UUID),
-        ]
+        self.tenant_dao.list_visible_tenant_uuids.return_value = [self.TENANT_UUID]
         self.refresh_token = {
             'uuid': self.REFRESH_TOKEN_UUID,
             'client_id': self.CLIENT_ID,

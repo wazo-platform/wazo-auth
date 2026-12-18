@@ -1,4 +1,4 @@
-# Copyright 2018-2025 The Wazo Authors  (see the AUTHORS file)
+# Copyright 2018-2026 The Wazo Authors  (see the AUTHORS file)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from unittest.mock import ANY
@@ -69,59 +69,61 @@ class TestTenantDAO(base.DAOTestCase):
         c_uuid = self._create_tenant(name='c', parent_uuid=b_uuid)
 
         # No scoping tenant returns all tenants
-        result = self._tenant_dao.list_visible_tenants()
+        result = self._tenant_dao.list_visible_tenant_uuids()
         assert_that(
             result,
             contains_inanyorder(
-                has_properties(uuid=top_uuid),
-                has_properties(uuid=a_uuid),
-                has_properties(uuid=b_uuid),
-                has_properties(uuid=c_uuid),
-                has_properties(uuid=d_uuid),
-                has_properties(uuid=e_uuid),
-                has_properties(uuid=f_uuid),
-                has_properties(uuid=g_uuid),
-                has_properties(uuid=h_uuid),
+                top_uuid,
+                a_uuid,
+                b_uuid,
+                c_uuid,
+                d_uuid,
+                e_uuid,
+                f_uuid,
+                g_uuid,
+                h_uuid,
             ),
         )
 
         # Top tenant sees everyone
-        result = self._tenant_dao.list_visible_tenants(scoping_tenant_uuid=top_uuid)
+        result = self._tenant_dao.list_visible_tenant_uuids(
+            scoping_tenant_uuid=top_uuid
+        )
         assert_that(
             result,
             contains_inanyorder(
-                has_properties(uuid=top_uuid),
-                has_properties(uuid=a_uuid),
-                has_properties(uuid=b_uuid),
-                has_properties(uuid=c_uuid),
-                has_properties(uuid=d_uuid),
-                has_properties(uuid=e_uuid),
-                has_properties(uuid=f_uuid),
-                has_properties(uuid=g_uuid),
-                has_properties(uuid=h_uuid),
+                top_uuid,
+                a_uuid,
+                b_uuid,
+                c_uuid,
+                d_uuid,
+                e_uuid,
+                f_uuid,
+                g_uuid,
+                h_uuid,
             ),
         )
 
         # Leaves can see themselves only
-        result = self._tenant_dao.list_visible_tenants(scoping_tenant_uuid=c_uuid)
-        assert_that(result, contains_exactly(has_properties(uuid=c_uuid)))
+        result = self._tenant_dao.list_visible_tenant_uuids(scoping_tenant_uuid=c_uuid)
+        assert_that(result, contains_exactly(c_uuid))
 
         # An unknown tenant returns nothing
-        result = self._tenant_dao.list_visible_tenants(
+        result = self._tenant_dao.list_visible_tenant_uuids(
             scoping_tenant_uuid=constants.UNKNOWN_UUID
         )
         assert_that(result, empty())
 
         # A tenant sees all of its subtenant and itself
-        result = self._tenant_dao.list_visible_tenants(scoping_tenant_uuid=a_uuid)
+        result = self._tenant_dao.list_visible_tenant_uuids(scoping_tenant_uuid=a_uuid)
         assert_that(
             result,
             contains_inanyorder(
-                has_properties(uuid=a_uuid),
-                has_properties(uuid=b_uuid),
-                has_properties(uuid=c_uuid),
-                has_properties(uuid=d_uuid),
-                has_properties(uuid=g_uuid),
+                a_uuid,
+                b_uuid,
+                c_uuid,
+                d_uuid,
+                g_uuid,
             ),
         )
 
@@ -437,6 +439,32 @@ class TestTenantDAO(base.DAOTestCase):
 
         result = self._tenant_dao._tenant_query(top_tenant_uuid, TENANT_UUID_2)
         assert_that(result[0], has_properties(name='2-updated'))
+
+        result = self._tenant_dao.list_visible_tenant_uuids(TENANT_UUID_2)
+        assert_that(result[0], equal_to(TENANT_UUID_2))
+
+    @fixtures.db.tenant(uuid=TENANT_UUID_1, slug='one')
+    def test_find_uuid_by_uuid_or_slug(self, *_):
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug(TENANT_UUID_1)
+        assert_that(result, equal_to(TENANT_UUID_1))
+
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug('one')
+        assert_that(result, equal_to(TENANT_UUID_1))
+
+        result = self._tenant_dao.find_uuid_by_uuid_or_slug('unknown')
+        assert_that(result, equal_to(None))
+
+    @fixtures.db.tenant(uuid=TENANT_UUID_1, default_authentication_method='saml')
+    def test_get_default_authentication_method(self, *_):
+        result = self._tenant_dao.get_default_authentication_method(TENANT_UUID_1)
+        assert_that(result, equal_to('saml'))
+
+        assert_that(
+            calling(self._tenant_dao.get_default_authentication_method).with_args(
+                TENANT_UUID_2
+            ),
+            raises(exceptions.UnknownTenantException),
+        )
 
     @fixtures.db.tenant(name='1', uuid=TENANT_UUID_1, domain_names=VALID_DOMAIN_NAMES_1)
     def test_update_tenant_domain_names(self, *_):
